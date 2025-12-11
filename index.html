@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>SIG Desa Ujungwatu - Peta Interaktif</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <style>
+    * { 
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #fafafa;
+      color: #1a1a1a;
+      font-weight: 400;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    header {
+      padding: 18px 32px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(102, 126, 234, 0.25);
+      position: relative;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.15);
+    }
+
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: #ffffff;
+      letter-spacing: -0.6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    header h1::before {
+      content: '📍';
+      font-size: 1.6rem;
+      opacity: 1;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.85);
+      font-weight: 300;
+      margin-left: 32px;
+    }
+
+    main {
+      height: calc(100% - 80px);
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 1.3fr);
+      gap: 0;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #e8eaf6;
+    }
+
+    aside {
+      border-left: 1px solid #e0e0e0;
+      background: #ffffff;
+      padding: 20px;
+      overflow-y: auto;
+      font-size: 0.875rem;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 #f1f5f9;
+    }
+
+    aside::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    aside::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+
+    aside::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+
+    aside::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #1e293b;
+      letter-spacing: -0.3px;
+    }
+
+    h3 {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #334155;
+      letter-spacing: -0.2px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      background: rgba(102, 126, 234, 0.1);
+      color: #667eea;
+      border: none;
+      margin-right: 6px;
+      margin-bottom: 6px;
+    }
+
+    .section-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      transition: box-shadow 0.2s ease;
+    }
+
+    .section-box:hover {
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #475569;
+    }
+
+    label:first-child {
+      margin-top: 0;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      margin-top: 0;
+      border-radius: 8px;
+      border: 1.5px solid #e2e8f0;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 0.85rem;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.2s ease;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    input::placeholder {
+      color: #94a3b8;
+    }
+
+    button {
+      margin-top: 12px;
+      padding: 10px 20px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      font-family: 'Inter', sans-serif;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #ffffff;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 4px rgba(102, 126, 234, 0.2);
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    button.secondary {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      box-shadow: 0 2px 4px rgba(79, 172, 254, 0.2);
+    }
+
+    button.secondary:hover:not(:disabled) {
+      box-shadow: 0 4px 8px rgba(79, 172, 254, 0.3);
+    }
+
+    button.small {
+      padding: 6px 12px;
+      font-size: 0.75rem;
+      margin-top: 0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    button[style*="background:#b91c1c"],
+    button[style*="background: #b91c1c"] {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      box-shadow: 0 2px 4px rgba(245, 87, 108, 0.2);
+    }
+
+    button[style*="background:#6b7280"],
+    button[style*="background: #6b7280"] {
+      background: #64748b;
+      box-shadow: 0 2px 4px rgba(100, 116, 139, 0.2);
+    }
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #facilityList li,
+    #infraList li,
+    #lahanList li {
+      margin-bottom: 8px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      transition: all 0.2s ease;
+    }
+
+    #facilityList li:hover,
+    #infraList li:hover,
+    #lahanList li:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    #facilityList span.info,
+    #infraList span.info,
+    #lahanList span.info {
+      flex: 1;
+      cursor: pointer;
+      font-size: 0.85rem;
+      color: #475569;
+      font-weight: 400;
+    }
+
+    #facilityList span.info:hover,
+    #infraList span.info:hover,
+    #lahanList span.info:hover {
+      color: #667eea;
+    }
+
+    #stats p {
+      margin: 4px 0;
+      font-size: 0.85rem;
+      color: #64748b;
+    }
+
+    .btn-group {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .facility-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.95);
+      color: #1e293b;
+      border-radius: 999px;
+      padding: 2px 8px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+    }
+
+    p {
+      font-size: 0.85rem;
+      color: #64748b;
+      line-height: 1.6;
+    }
+
+    #searchResult {
+      font-size: 0.8rem;
+      margin-top: 8px;
+      padding: 8px;
+      border-radius: 6px;
+      background: #f8fafc;
+    }
+
+    #modeLabel,
+    #infraModeLabel,
+    #lahanModeLabel {
+      font-size: 0.8rem;
+      color: #64748b;
+      line-height: 1.5;
+      padding: 10px;
+      background: #f8fafc;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    #modeLabel strong,
+    #infraModeLabel strong,
+    #lahanModeLabel strong {
+      color: #667eea;
+      font-weight: 600;
+    }
+
+    @media (max-width: 900px) {
+      header {
+        padding: 16px 20px;
+      }
+
+      header h1 {
+        font-size: 1.4rem;
+      }
+
+      header h1::before {
+        font-size: 1.2rem;
+      }
+
+      header p {
+        margin-left: 32px;
+        font-size: 0.8rem;
+      }
+
+      main {
+        grid-template-columns: 1fr;
+        grid-template-rows: 50vh auto;
+        height: calc(100% - 80px);
+      }
+      aside {
+        border-left: none;
+        border-top: 1px solid #e2e8f0;
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SIG Desa Ujungwatu</h1>
+    <p>Kecamatan Donorojo, Kabupaten Jepara</p>
+  </header>
+
+  <main>
+    <div id="map"></div>
+
+    <aside>
+      <!-- RUANG LINGKUP -->
+      <div class="section-box">
+        <h2>Ruang Lingkup SIG</h2>
+        <span class="badge">Pemetaan Desa</span>
+        <span class="badge">Fasilitas Umum</span>
+        <span class="badge">Infrastruktur</span>
+        <span class="badge">Penggunaan Lahan</span>
+        <p style="margin-top:8px;color:#64748b;font-size:0.85rem;">
+          Sistem ini memetakan batas Desa Ujungwatu, titik-titik penting,
+          infrastruktur utama, serta penggunaan lahan secara interaktif.
+        </p>
+      </div>
+
+      <!-- PENCARIAN -->
+      <div class="section-box">
+        <h3>Pencarian Lokasi (Fasilitas)</h3>
+        <form id="searchForm">
+          <label for="searchInput">Cari nama fasilitas (mis. "kantor", "masjid"):</label>
+          <input type="text" id="searchInput" placeholder="Ketik kata kunci..." />
+          <button type="submit" class="secondary">Cari</button>
+        </form>
+        <p id="searchResult" style="margin-top:8px;font-size:0.8rem;color:#64748b;min-height:20px;"></p>
+      </div>
+
+      <!-- MANAJEMEN FASILITAS (CRUD TITIK) -->
+      <div class="section-box">
+        <h3>Manajemen Data Fasilitas (CRUD Titik)</h3>
+        <p id="modeLabel" style="font-size:0.8rem;margin-bottom:4px;color:#4b5563;">
+          Mode: <strong>Tambah data baru</strong>. Klik pada peta untuk mengisi koordinat.
+        </p>
+
+        <label for="namaFas">Nama Fasilitas</label>
+        <input type="text" id="namaFas" placeholder="Mis. Posyandu, Warung Bu Siti" />
+
+        <label for="kategoriFas">Kategori</label>
+        <select id="kategoriFas">
+          <option value="Kantor Pemerintahan">Kantor Pemerintahan</option>
+          <option value="Pendidikan">Pendidikan</option>
+          <option value="Kesehatan">Kesehatan</option>
+          <option value="Ibadah">Ibadah</option>
+          <option value="Perdagangan">Perdagangan</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+
+        <label>Koordinat (klik peta untuk mengisi otomatis):</label>
+        <div style="display:flex;gap:4px;">
+          <input type="number" step="0.000001" id="latFas" placeholder="Lat">
+          <input type="number" step="0.000001" id="lngFas" placeholder="Lng">
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="btnSimpanFas" type="button">Tambah Fasilitas</button>
+          <button id="btnBatalEdit" type="button" style="display:none;background:#6b7280;">Batal Edit</button>
+          <button id="btnExport" type="button" class="secondary">Export Laporan (Simulasi)</button>
+        </div>
+
+        <p style="font-size:0.75rem;color:#10b981;margin-top:8px;padding:8px;background:#f0fdf4;border-radius:6px;border-left:3px solid #10b981;">
+          ✓ Data tersimpan di database MySQL
+        </p>
+      </div>
+
+      <!-- MANAJEMEN INFRASTRUKTUR (CRUD GARIS) -->
+      <div class="section-box">
+        <h3>Manajemen Infrastruktur (CRUD Garis)</h3>
+        <p id="infraModeLabel" style="font-size:0.8rem;margin-bottom:4px;color:#4b5563;">
+          Mode: <strong>Tambah data baru</strong>. Isi nama & jenis, pilih warna (opsional),
+          klik <strong>Mulai Gambar</strong>, lalu klik beberapa titik di peta.
+        </p>
+
+        <label for="infraName">Nama Infrastruktur</label>
+        <input type="text" id="infraName" placeholder="Mis. Jalan Utama, Saluran Irigasi" />
+
+        <label for="infraType">Jenis</label>
+        <select id="infraType">
+          <option value="Jalan">Jalan</option>
+          <option value="Jembatan">Jembatan</option>
+          <option value="Irigasi">Irigasi</option>
+          <option value="Listrik">Jaringan Listrik</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+
+        <label for="infraColor">Warna Garis</label>
+        <select id="infraColor">
+          <option value="auto">Otomatis (sesuai jenis)</option>
+          <option value="#ef4444">Merah</option>
+          <option value="#3b82f6">Biru</option>
+          <option value="#22c55e">Hijau</option>
+          <option value="#f97316">Oranye</option>
+          <option value="#10b981">Hijau Toska</option>
+          <option value="#6b7280">Abu-abu</option>
+        </select>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+          <button id="btnInfraStart" type="button" class="secondary">Mulai Gambar</button>
+          <button id="btnInfraFinish" type="button">Selesai Gambar</button>
+          <button id="btnInfraCancel" type="button" style="background:#6b7280;">Batal</button>
+        </div>
+        <p style="font-size:0.75rem;color:#64748b;margin-top:8px;line-height:1.5;">
+          Untuk edit: pilih di daftar → klik <strong>Edit</strong> → ubah data → klik <strong>Mulai Gambar</strong> → gambar ulang → <strong>Selesai Gambar</strong>.
+        </p>
+      </div>
+
+      <!-- MANAJEMEN LAHAN (CRUD POLYGON) -->
+      <div class="section-box">
+        <h3>Manajemen Penggunaan Lahan (CRUD Polygon)</h3>
+        <p id="lahanModeLabel" style="font-size:0.8rem;margin-bottom:4px;color:#4b5563;">
+          Mode: <strong>Tambah lahan baru</strong>. Isi nama & jenis, pilih warna (opsional),
+          klik <strong>Mulai Gambar Lahan</strong>, lalu klik beberapa titik di peta (minimal 3 titik).
+        </p>
+
+        <label for="lahanName">Nama Lahan</label>
+        <input type="text" id="lahanName" placeholder="Mis. Permukiman Barat, Sawah Blok A" />
+
+        <label for="lahanType">Jenis Lahan</label>
+        <select id="lahanType">
+          <option value="Permukiman">Permukiman</option>
+          <option value="Persawahan">Persawahan</option>
+          <option value="Tambak">Tambak</option>
+          <option value="Kebun">Kebun</option>
+          <option value="Hutan">Hutan</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+
+        <label for="lahanColor">Warna Polygon</label>
+        <select id="lahanColor">
+          <option value="auto">Otomatis (sesuai jenis)</option>
+          <option value="#3b82f6">Biru (Permukiman)</option>
+          <option value="#22c55e">Hijau (Sawah)</option>
+          <option value="#06b6d4">Biru Toska (Tambak)</option>
+          <option value="#facc15">Kuning</option>
+          <option value="#a855f7">Ungu</option>
+          <option value="#6b7280">Abu-abu</option>
+        </select>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+          <button id="btnLahanStart" type="button" class="secondary">Mulai Gambar Lahan</button>
+          <button id="btnLahanFinish" type="button">Selesai Gambar Lahan</button>
+          <button id="btnLahanCancel" type="button" style="background:#6b7280;">Batal</button>
+        </div>
+        <p style="font-size:0.75rem;color:#64748b;margin-top:8px;line-height:1.5;">
+          Untuk edit: pilih di daftar → klik <strong>Edit</strong> → ubah data → klik <strong>Mulai Gambar Lahan</strong> → gambar ulang → <strong>Selesai Gambar Lahan</strong>.
+        </p>
+      </div>
+
+      <!-- DAFTAR INFRASTRUKTUR -->
+      <div class="section-box">
+        <h3>Daftar Infrastruktur</h3>
+        <ul id="infraList"></ul>
+      </div>
+
+      <!-- DAFTAR LAHAN -->
+      <div class="section-box">
+        <h3>Daftar Penggunaan Lahan</h3>
+        <ul id="lahanList"></ul>
+      </div>
+
+      <!-- DAFTAR FASILITAS -->
+      <div class="section-box">
+        <h3>Daftar Fasilitas Terpetakan</h3>
+        <ul id="facilityList"></ul>
+      </div>
+
+      <!-- STATISTIK SEDERHANA -->
+      <div class="section-box">
+        <h3>Dashboard Statistik (Sederhana)</h3>
+        <div id="stats"></div>
+      </div>
+
+      <!-- ALUR SISTEM -->
+      <div class="section-box">
+        <h3>Alur Sistem SIG</h3>
+        <ol style="margin:8px 0 0 20px;font-size:0.8rem;color:#64748b;line-height:1.8;">
+          <li>Pengumpulan & input data geografis</li>
+          <li>Pengolahan data & pembuatan layer peta</li>
+          <li>Akses aplikasi SIG Desa Ujungwatu</li>
+          <li>Pilih layer & lihat informasi pada peta</li>
+          <li>Admin dapat menambah, mengedit, dan menghapus data</li>
+          <li>Sistem memperbarui tampilan peta & statistik</li>
+        </ol>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin="">
+  </script>
+
+  <!-- API Functions -->
+  <script src="api.js"></script>
+
+  <!-- GEOJSON BATAS DESA UJUNGWATU (KOORDINATMU) -->
+  <script>
+    const desaUjungwatuGeoJSON = {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {},
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [110.9154647801418, -6.404355897284475],
+                [110.91557710210094, -6.404454421418407],
+                [110.91567753268339, -6.4049377308207625],
+                [110.91574732123064, -6.40510939910024],
+                [110.91577794446852, -6.405258117762941],
+                [110.91577879471447, -6.405473440122094],
+                [110.91576346239844, -6.405642735016684],
+                [110.91568284041256, -6.405791563907542],
+                [110.91552650225407, -6.406025346826738],
+                [110.91534742793073, -6.4062195594503635],
+                [110.91521038917256, -6.4063196724715965],
+                [110.91513858244093, -6.406533122267888],
+                [110.9150531874891, -6.4065971542572555],
+                [110.91485056855828, -6.406641513763475],
+                [110.91480049715699, -6.40672290359511],
+                [110.91477604314673, -6.406840552682425],
+                [110.91481602336017, -6.407051935417272],
+                [110.91495948324501, -6.4073181320292605],
+                [110.91505419933105, -6.40747163009469],
+                [110.91524363446501, -6.407723597830028],
+                [110.9153164921089, -6.407838721139541],
+                [110.915352193346, -6.4079994590761515],
+                [110.91536333199952, -6.408329382121607],
+                [110.91539153489111, -6.408579813931368],
+                [110.9154588575517, -6.408792274511342],
+                [110.91543884259545, -6.4089089015091645],
+                [110.91535241438038, -6.409087006253301],
+                [110.91486568494707, -6.409813529626689],
+                [110.91470619483965, -6.409994664571826],
+                [110.91454062891802, -6.410033910468229],
+                [110.91425962253737, -6.409981079453701],
+                [110.91419239462817, -6.409987159919638],
+                [110.9141165626516, -6.410052365983091],
+                [110.91405330378774, -6.410196834496247],
+                [110.91396922066446, -6.410338569761308],
+                [110.91387138668358, -6.410401042289976],
+                [110.9137134361431, -6.410460391473279],
+                [110.91358809680827, -6.410576356621007],
+                [110.91347886732984, -6.410642343518759],
+                [110.91337160241085, -6.410645857613233],
+                [110.9131955783867, -6.410611888184988],
+                [110.91301876808251, -6.410442430680888],
+                [110.91284274529573, -6.410406899882858],
+                [110.91270954819936, -6.4104205658138085],
+                [110.9125724219843, -6.410488505006683],
+                [110.91250641311473, -6.410609545889628],
+                [110.91242704493243, -6.410790326530119],
+                [110.91228206104427, -6.410936746736581],
+                [110.91190105329741, -6.4112298283165785],
+                [110.91177296406386, -6.411403580538163],
+                [110.9117038649124, -6.411691112396184],
+                [110.91159910018871, -6.411842784336528],
+                [110.91139222982412, -6.4119320961904265],
+                [110.91115026120059, -6.411966974670378],
+                [110.91100561161733, -6.41204413161887],
+                [110.91092105566241, -6.412160395645159],
+                [110.91089074330966, -6.4124769505949075],
+                [110.91083011810736, -6.412700494572505],
+                [110.91073333178241, -6.412832611689666],
+                [110.91061633577709, -6.413069367318371],
+                [110.91067057909646, -6.413168192128921],
+                [110.91081629230098, -6.413267016413727],
+                [110.91085936810316, -6.413371125398712],
+                [110.91087213098734, -6.413513284906074],
+                [110.91088542567724, -6.413977811713821],
+                [110.91082001427526, -6.41414005238363],
+                [110.91081948237644, -6.414302293182388],
+                [110.91087957327142, -6.414498159134837],
+                [110.91103642192707, -6.4146985591802945],
+                [110.91126049143372, -6.414882501181864],
+                [110.9113306349314, -6.415043208348777],
+                [110.91134914377471, -6.415415933405242],
+                [110.91169514363395, -6.416019206137449],
+                [110.9113667723251, -6.4166830871862],
+                [110.9113667723251, -6.417121923336879],
+                [110.91154794270147, -6.41768453323364],
+                [110.91198203562107, -6.418366902428801],
+                [110.91196501403277, -6.418730572652137],
+                [110.91208416515713, -6.419001210790512],
+                [110.912228848665, -6.419102700054623],
+                [110.91233097819986, -6.419305678523472],
+                [110.91236502137889, -6.420024559947677],
+                [110.91249268329733, -6.420946418171781],
+                [110.91302886335745, -6.42181753037282],
+                [110.9139616567823, -6.423815547030117],
+                [110.91484184229921, -6.424504672052706],
+                [110.9149752037423, -6.424981758059687],
+                [110.91481517001233, -6.428241833798253],
+                [110.91489518687735, -6.4294345392138155],
+                [110.91577537239647, -6.430547728410076],
+                [110.92045663221478, -6.433322927263362],
+                [110.92348374842652, -6.434332773035379],
+                [110.92465135039464, -6.435127756592294],
+                [110.9258189523627, -6.435535990908235],
+                [110.92882444631698, -6.435686392941932],
+                [110.93131100606212, -6.433817107359758],
+                [110.9353976129496, -6.434311286975529],
+                [110.93671657072832, -6.434010482049359],
+                [110.93751659429779, -6.434053454192721],
+                [110.93920313047335, -6.434805466110603],
+                [110.93972370864128, -6.434460643452795],
+                [110.93998109402094, -6.4340619523084825],
+                [110.94146484502699, -6.433407496355798],
+                [110.94243382527623, -6.433377406407146],
+                [110.94446262767264, -6.43254993210688],
+                [110.94513637987353, -6.432467166773321],
+                [110.9459388166423, -6.431970681465572],
+                [110.94649143819044, -6.431963158957615],
+                [110.94707434037196, -6.4314591506420555],
+                [110.94704405973977, -6.431361357925539],
+                [110.94768752318578, -6.430955141826814],
+                [110.94844453900555, -6.43068433091355],
+                [110.95104202292356, -6.429258448901692],
+                [110.9514983712508, -6.4283617978519345],
+                [110.95171617386217, -6.4281144455603965],
+                [110.95224512305884, -6.427887705853664],
+                [110.9534378516401, -6.427846480442369],
+                [110.95660143718368, -6.4268440325291465],
+                [110.9568203025272, -6.426145774994211],
+                [110.95729259089791, -6.425779475576334],
+                [110.95794918692837, -6.424932407162487],
+                [110.9587094560157, -6.4240738904398995],
+                [110.95927288181201, -6.423310849566477],
+                [110.9593950499252, -6.423236824439073],
+                [110.95959171078778, -6.4232427464503274],
+                [110.95966620353909, -6.4234204067350475],
+                [110.95957902224632, -6.423518310765104],
+                [110.95956025662065, -6.423595233001407],
+                [110.95958371365316, -6.423688472060263],
+                [110.95964001052869, -6.423731595118113],
+                [110.959700998811, -6.423731595118113],
+                [110.95980538260096, -6.423686141083792],
+                [110.959904099281, -6.423722676627264],
+                [110.95998865080657, -6.423694559467805],
+                [110.96016574312341, -6.4235414027797475],
+                [110.96027925521116, -6.423545372262723],
+                [110.96032086521348, -6.423557611500172],
+                [110.96043937093009, -6.42349376817765],
+                [110.96057052565948, -6.423456388877952],
+                [110.96065873894383, -6.423396515165791],
+                [110.96073297118875, -6.4232807385442925],
+                [110.96084248876167, -6.423150075615666],
+                [110.96093269924762, -6.423087887004186],
+                [110.96100509652513, -6.4230688649806496],
+                [110.96113504877246, -6.423069542863203],
+                [110.96124419501626, -6.4230471727546785],
+                [110.96133901581703, -6.423002432534702],
+                [110.96140177509773, -6.422928881408339],
+                [110.96145566605566, -6.422855331181395],
+                [110.96152899861954, -6.422572654076234],
+                [110.96156617617515, -6.422497408468857],
+                [110.9617118175571, -6.422337088545291],
+                [110.96193283863187, -6.422023905753221],
+                [110.96198161307575, -6.421914427236359],
+                [110.96199423298032, -6.421744956183417],
+                [110.96198365943786, -6.421634800050327],
+                [110.96192260602135, -6.421487360554892],
+                [110.96184381607588, -6.421421266844078],
+                [110.96176741370533, -6.421398896663149],
+                [110.96170366802107, -6.4214160310681905],
+                [110.9615770291336, -6.4215202136985],
+                [110.96154173632777, -6.421554769319457],
+                [110.9614747838018, -6.421584167382122],
+                [110.96140367917934, -6.421561989896645],
+                [110.96137150044564, -6.421512477366136],
+                [110.96137720957603, -6.421419125601744],
+                [110.96142132558293, -6.421360845210515],
+                [110.96152616597317, -6.421304112079696],
+                [110.96158014320423, -6.421249957720946],
+                [110.96164709569547, -6.42106531690186],
+                [110.96171716229344, -6.420990016520236],
+                [110.96194189427183, -6.4208471510614515],
+                [110.96198704830738, -6.420765661571238],
+                [110.96199690953148, -6.4206583842470195],
+                [110.96195123698084, -6.420533056109207],
+                [110.96183082623583, -6.420426294493595],
+                [110.96178930528083, -6.420337068575307],
+                [110.96179916650635, -6.420266925653991],
+                [110.96185210560759, -6.420228759533103],
+                [110.96202545556048, -6.420177183845155],
+                [110.96215987962603, -6.420093631219515],
+                [110.96229170845305, -6.419993056991586],
+                [110.9623799404655, -6.41989609464828],
+                [110.96245882960972, -6.419662971883412],
+                [110.96272637552232, -6.417784622476233],
+                [110.96274425101961, -6.41712430900229],
+                [110.96276510899025, -6.4155164612806885],
+                [110.96281874479507, -6.414936096748065],
+                [110.96281874479507, -6.414462327956969],
+                [110.96279788682449, -6.413985597665132],
+                [110.96280384624521, -6.413884921646087],
+                [110.96286046073436, -6.4136598810604255],
+                [110.96390679111659, -6.4137565100080565],
+                [110.9640582774822, -6.413577667427589],
+                [110.96408094805366, -6.412955875305755],
+                [110.96351871790108, -6.412338588174222],
+                [110.96262549741823, -6.411928564921638],
+                [110.96232171177263, -6.41159063342171],
+                [110.96214941543565, -6.411072471353734],
+                [110.96199072144094, -6.410847183333743],
+                [110.96137173753641, -6.411025106843084],
+                [110.96073347848903, -6.41130481486627],
+                [110.96069185289849, -6.4113402708018015],
+                [110.9602676678607, -6.411421031461856],
+                [110.95792345702915, -6.411504198708613],
+                [110.95735600698038, -6.411479857660339],
+                [110.95689469866892, -6.411439289244711],
+                [110.95529848934547, -6.411074172064943],
+                [110.95453100295049, -6.410988978318883],
+                [110.95300011775788, -6.411070117072313],
+                [110.95248982095183, -6.41114719711706],
+                [110.9519836065208, -6.4113054140149615],
+                [110.95121203775085, -6.411216163463507],
+                [110.95008529808183, -6.411025488258815],
+                [110.9490606220952, -6.4108834986596435],
+                [110.9481257583463, -6.410765850105818],
+                [110.94754606117539, -6.410721224784169],
+                [110.94666834864131, -6.410846979818686],
+                [110.94337387103894, -6.410011261736315],
+                [110.94123879167216, -6.409540667807576],
+                [110.93978380614573, -6.409024250750832],
+                [110.93888891203346, -6.408813041640144],
+                [110.9363496524839, -6.409102064251925],
+                [110.93509120764077, -6.409435552092901],
+                [110.93308328225368, -6.4094021991675305],
+                [110.93235618078842, -6.409491129227803],
+                [110.93046012526605, -6.409402194093616],
+                [110.9283179724863, -6.4089853342303655],
+                [110.92786493234235, -6.408996450498066],
+                [110.92667919778023, -6.4084239623659585],
+                [110.92388265366571, -6.407417938008024],
+                [110.92281437381939, -6.406989960213053],
+                [110.92187473500223, -6.406623121816708],
+                [110.92073374500899, -6.406161794368174],
+                [110.9203590081006, -6.4059505840724995],
+                [110.92015765692452, -6.405722699180913],
+                [110.92015206383752, -6.405600419441086],
+                [110.9202317148293, -6.405284121927025],
+                [110.92022737449008, -6.405248178227097],
+                [110.9201912050093, -6.40520648353241],
+                [110.9200798030061, -6.40521511002126],
+                [110.91997274133837, -6.4051992947917284],
+                [110.91954160111624, -6.405055519953024],
+                [110.919148780522, -6.404879864403313],
+                [110.91890518782031, -6.404715462333527],
+                [110.91887001668204, -6.404676627191449],
+                [110.91884135871578, -6.404552354716856],
+                [110.91890779309011, -6.404385363530224],
+                [110.91895310569339, -6.404324780452612],
+                [110.91897280297871, -6.404274117381121],
+                [110.91897859629972, -6.4042004256330785],
+                [110.91894205789981, -6.40368182217523],
+                [110.91891941490923, -6.403593546212733],
+                [110.91888109600472, -6.4034896921179865],
+                [110.91831448786019, -6.402857271327761],
+                [110.91821023699379, -6.402774517695818],
+                [110.91805991318762, -6.402706279566871],
+                [110.91791608470089, -6.402682304087747],
+                [110.91775184202533, -6.402695214005462],
+                [110.91761358124023, -6.402749620082403],
+                [110.91751893291644, -6.402837223076915],
+                [110.91745954573474, -6.402945113059786],
+                [110.91741662201969, -6.403135422388274],
+                [110.91736209241134, -6.403731271417811],
+                [110.91724589811281, -6.404086918215356],
+                [110.91712350630576, -6.404196229513957],
+                [110.91699801597161, -6.40427013009797],
+                [110.91679506246822, -6.40433017431431],
+                [110.91661844361488, -6.404360966293339],
+                [110.91618929765792, -6.4043594266990596],
+                [110.91567959000275, -6.404285526127978],
+                [110.91554480408934, -6.404307080462388],
+                [110.9154647801418, -6.404355897284475]
+              ]
+            ]
+          }
+        }
+      ]
+    };
+  </script>
+
+  <!-- LOGIKA LEAFLET + CRUD FASILITAS, INFRASTRUKTUR, LAHAN -->
+  <script>
+    if (!window.L) {
+      document.getElementById("map").innerHTML =
+        "Leaflet gagal dimuat. Cek koneksi ke unpkg.com atau gunakan file leaflet.js & leaflet.css lokal.";
+    } else {
+      // ==========================
+      // 1. INISIALISASI PETA & MASK
+      // ==========================
+      const streetLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors",
+      });
+
+      const satelliteLayer = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        {
+          maxZoom: 19,
+          attribution: "Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community",
+        }
+      );
+
+      const map = L.map("map", {
+        layers: [streetLayer],
+      });
+
+      const batasDesaLayer = L.geoJSON(desaUjungwatuGeoJSON, {
+        style: {
+          color: "#22c55e",
+          weight: 2,
+          fillOpacity: 0
+        }
+      }).addTo(map);
+
+      const desaBounds = batasDesaLayer.getBounds();
+      map.fitBounds(desaBounds);
+      map.setMaxBounds(desaBounds.pad(0.5));
+
+      const polyLayer = batasDesaLayer.getLayers()[0];
+      const ring = polyLayer.getLatLngs()[0];
+
+      // Mask luar desa warna abu
+      const outerWorld = [
+        L.latLng(-90, -180),
+        L.latLng(-90,  180),
+        L.latLng( 90,  180),
+        L.latLng( 90, -180),
+      ];
+
+      L.polygon([outerWorld, ring], {
+        stroke: false,
+        fillColor: "#e5e7eb",
+        fillOpacity: 1,
+        interactive: false
+      }).addTo(map);
+
+      batasDesaLayer.bringToFront();
+
+      // ==========================
+      // 2. DATA FASILITAS (CRUD TITIK) - Load dari Database
+      // ==========================
+      const fasilitasData = [];
+
+      let editingFasId = null;
+      const fasilitasLayer = L.layerGroup().addTo(map);
+
+      // ==========================
+      // 3. DATA INFRASTRUKTUR (CRUD GARIS) - Load dari Database
+      // ==========================
+      const infraData = [];
+
+      const infraLayer = L.layerGroup().addTo(map);
+      let infraDrawing = false;
+      let infraEditingId = null;
+      let infraTempCoords = [];
+      let infraTempLine = null;
+
+      // ==========================
+      // 4. DATA LAHAN (CRUD POLYGON) - Load dari Database
+      // ==========================
+      const lahanData = [];
+
+      const lahanLayer = L.layerGroup().addTo(map);
+      let lahanDrawing = false;
+      let lahanEditingId = null;
+      let lahanTempCoords = [];
+      let lahanTempPolygon = null;
+
+      // ==========================
+      // 5. LAYERS CONTROL
+      // ==========================
+      const baseLayers = {
+        "Peta Jalan": streetLayer,
+        "Peta Satelit": satelliteLayer,
+      };
+
+      const overlays = {
+        "Batas Desa": batasDesaLayer,
+        "Fasilitas Umum": fasilitasLayer,
+        "Infrastruktur": infraLayer,
+        "Penggunaan Lahan": lahanLayer
+      };
+      L.control.layers(baseLayers, overlays, { collapsed: false }).addTo(map);
+
+      // ==========================
+      // 6. ELEMENT DOM
+      // ==========================
+      // Fasilitas
+      const namaFas = document.getElementById("namaFas");
+      const kategoriFas = document.getElementById("kategoriFas");
+      const latFas = document.getElementById("latFas");
+      const lngFas = document.getElementById("lngFas");
+      const btnSimpanFas = document.getElementById("btnSimpanFas");
+      const btnBatalEdit = document.getElementById("btnBatalEdit");
+      const btnExport = document.getElementById("btnExport");
+      const modeLabel = document.getElementById("modeLabel");
+      const facilityList = document.getElementById("facilityList");
+      const statsBox = document.getElementById("stats");
+
+      // Infrastruktur
+      const infraNameInput = document.getElementById("infraName");
+      const infraTypeSelect = document.getElementById("infraType");
+      const infraColorSelect = document.getElementById("infraColor");
+      const infraModeLabel = document.getElementById("infraModeLabel");
+      const infraList = document.getElementById("infraList");
+      const btnInfraStart = document.getElementById("btnInfraStart");
+      const btnInfraFinish = document.getElementById("btnInfraFinish");
+      const btnInfraCancel = document.getElementById("btnInfraCancel");
+
+      // Lahan
+      const lahanNameInput = document.getElementById("lahanName");
+      const lahanTypeSelect = document.getElementById("lahanType");
+      const lahanColorSelect = document.getElementById("lahanColor");
+      const lahanModeLabel = document.getElementById("lahanModeLabel");
+      const lahanList = document.getElementById("lahanList");
+      const btnLahanStart = document.getElementById("btnLahanStart");
+      const btnLahanFinish = document.getElementById("btnLahanFinish");
+      const btnLahanCancel = document.getElementById("btnLahanCancel");
+
+      // Pencarian
+      const searchForm = document.getElementById("searchForm");
+      const searchInput = document.getElementById("searchInput");
+      const searchResult = document.getElementById("searchResult");
+
+      // ==========================
+      // 7. FUNGSI FASILITAS
+      // ==========================
+      const fasilitasLayerGroup = fasilitasLayer;
+
+      function renderFasilitasMarkers() {
+        fasilitasLayerGroup.clearLayers();
+        fasilitasData.forEach((loc) => {
+          const marker = L.marker(loc.coords).addTo(fasilitasLayerGroup);
+          marker.bindPopup(
+            "<strong>" + loc.name + "</strong><br/>" +
+            "Kategori: " + loc.category + "<br/>" +
+            "Lat: " + loc.coords[0].toFixed(6) + "<br/>" +
+            "Lng: " + loc.coords[1].toFixed(6)
+          );
+          marker.bindTooltip(loc.name, {
+            permanent: true,
+            direction: "top",
+            offset: [0, -10],
+            className: "facility-label"
+          });
+          loc._marker = marker;
+        });
+      }
+
+      function renderFasilitasList() {
+        facilityList.innerHTML = "";
+        fasilitasData.forEach((loc) => {
+          const li = document.createElement("li");
+
+          const spanInfo = document.createElement("span");
+          spanInfo.className = "info";
+          spanInfo.textContent = loc.name + " (" + loc.category + ")";
+          spanInfo.onclick = () => {
+            map.setView(loc.coords, 17);
+            if (loc._marker) loc._marker.openPopup();
+          };
+
+          const divButtons = document.createElement("div");
+          divButtons.className = "btn-group";
+
+          const btnEdit = document.createElement("button");
+          btnEdit.textContent = "Edit";
+          btnEdit.className = "small secondary";
+          btnEdit.type = "button";
+          btnEdit.onclick = (e) => {
+            e.stopPropagation();
+            startEditFasilitas(loc.id);
+          };
+
+          const btnHapus = document.createElement("button");
+          btnHapus.textContent = "Hapus";
+          btnHapus.className = "small";
+          btnHapus.type = "button";
+          btnHapus.style.background = "#b91c1c";
+          btnHapus.onclick = (e) => {
+            e.stopPropagation();
+            deleteFasilitasHandler(loc.id);
+          };
+
+          divButtons.appendChild(btnEdit);
+          divButtons.appendChild(btnHapus);
+
+          li.appendChild(spanInfo);
+          li.appendChild(divButtons);
+          facilityList.appendChild(li);
+        });
+      }
+
+      function resetFormFasilitas() {
+        namaFas.value = "";
+        kategoriFas.value = "Kantor Pemerintahan";
+        latFas.value = "";
+        lngFas.value = "";
+        editingFasId = null;
+        btnSimpanFas.textContent = "Tambah Fasilitas";
+        btnBatalEdit.style.display = "none";
+        modeLabel.innerHTML = "Mode: <strong>Tambah data baru</strong>. Klik pada peta untuk mengisi koordinat.";
+      }
+
+      function startEditFasilitas(id) {
+        const loc = fasilitasData.find(f => f.id === id);
+        if (!loc) return;
+        editingFasId = id;
+        namaFas.value = loc.name;
+        kategoriFas.value = loc.category;
+        latFas.value = loc.coords[0];
+        lngFas.value = loc.coords[1];
+        btnSimpanFas.textContent = "Simpan Perubahan";
+        btnBatalEdit.style.display = "inline-block";
+        modeLabel.innerHTML =
+          "Mode: <strong>Edit fasilitas</strong>. Ubah data lalu klik <strong>Simpan Perubahan</strong>.";
+      }
+
+      async function deleteFasilitasHandler(id) {
+        const idx = fasilitasData.findIndex(f => f.id === id);
+        if (idx === -1) return;
+        if (!confirm("Hapus fasilitas: " + fasilitasData[idx].name + " ?")) return;
+        
+        try {
+          await deleteFasilitas(id);
+          fasilitasData.splice(idx, 1);
+          if (editingFasId === id) {
+            resetFormFasilitas();
+          }
+          renderSemua();
+        } catch (error) {
+          console.error('Error:', error);
+        }
+      }
+
+      // ==========================
+      // 8. FUNGSI INFRASTRUKTUR
+      // ==========================
+      function warnaInfra(type) {
+        switch (type) {
+          case "Jalan": return "#f97316";
+          case "Jembatan": return "#0f766e";
+          case "Irigasi": return "#22c55e";
+          case "Listrik": return "#6366f1";
+          default: return "#6b7280";
+        }
+      }
+
+      function renderInfraLayer() {
+        infraLayer.clearLayers();
+        infraData.forEach((obj) => {
+          const line = L.polyline(obj.coords, {
+            color: obj.color || warnaInfra(obj.type),
+            weight: 3
+          }).addTo(infraLayer);
+          line.bindPopup(
+            "<strong>" + obj.name + "</strong><br/>" +
+            "Jenis: " + obj.type
+          );
+          obj._line = line;
+        });
+      }
+
+      function renderInfraList() {
+        infraList.innerHTML = "";
+        infraData.forEach((obj) => {
+          const li = document.createElement("li");
+
+          const spanInfo = document.createElement("span");
+          spanInfo.className = "info";
+          spanInfo.textContent = obj.name + " (" + obj.type + ")";
+          spanInfo.onclick = () => {
+            if (obj._line) {
+              map.fitBounds(obj._line.getBounds());
+              obj._line.openPopup();
+            }
+          };
+
+          const divButtons = document.createElement("div");
+          divButtons.className = "btn-group";
+
+          const btnEdit = document.createElement("button");
+          btnEdit.textContent = "Edit";
+          btnEdit.className = "small secondary";
+          btnEdit.type = "button";
+          btnEdit.onclick = (e) => {
+            e.stopPropagation();
+            infraEditingId = obj.id;
+            infraNameInput.value = obj.name;
+            infraTypeSelect.value = obj.type;
+            infraColorSelect.value = obj.color || "auto";
+            infraModeLabel.innerHTML =
+              "Mode: <strong>Edit infrastruktur</strong>. Ubah nama/jenis/warna, lalu klik <strong>Mulai Gambar</strong> dan gambar ulang jalur, kemudian <strong>Selesai Gambar</strong>.";
+          };
+
+          const btnHapus = document.createElement("button");
+          btnHapus.textContent = "Hapus";
+          btnHapus.className = "small";
+          btnHapus.type = "button";
+          btnHapus.style.background = "#b91c1c";
+          btnHapus.onclick = async (e) => {
+            e.stopPropagation();
+            if (!confirm("Hapus infrastruktur: " + obj.name + " ?")) return;
+            try {
+              await deleteInfrastruktur(obj.id);
+              const idx = infraData.findIndex(i => i.id === obj.id);
+              if (idx !== -1) infraData.splice(idx, 1);
+              if (infraEditingId === obj.id) resetInfraForm(true);
+              renderSemua();
+            } catch (error) {
+              console.error('Error:', error);
+            }
+          };
+
+          divButtons.appendChild(btnEdit);
+          divButtons.appendChild(btnHapus);
+
+          li.appendChild(spanInfo);
+          li.appendChild(divButtons);
+          infraList.appendChild(li);
+        });
+      }
+
+      function resetInfraForm(clearFields) {
+        if (clearFields) {
+          infraNameInput.value = "";
+          infraTypeSelect.value = "Jalan";
+          infraColorSelect.value = "auto";
+        }
+        infraDrawing = false;
+        infraEditingId = null;
+        infraTempCoords = [];
+        if (infraTempLine) {
+          map.removeLayer(infraTempLine);
+          infraTempLine = null;
+        }
+        infraModeLabel.innerHTML =
+          "Mode: <strong>Tambah data baru</strong>. Isi nama & jenis, pilih warna (opsional), klik <strong>Mulai Gambar</strong>, lalu klik beberapa titik di peta.";
+      }
+
+      // ==========================
+      // 9. FUNGSI LAHAN
+      // ==========================
+      function warnaLahan(type) {
+        switch (type) {
+          case "Permukiman": return "#3b82f6";
+          case "Persawahan": return "#22c55e";
+          case "Tambak": return "#06b6d4";
+          case "Kebun": return "#facc15";
+          case "Hutan": return "#15803d";
+          default: return "#6b7280";
+        }
+      }
+
+      function renderLahanLayer() {
+        lahanLayer.clearLayers();
+        lahanData.forEach((obj) => {
+          const poly = L.polygon(obj.coords, {
+            color: obj.color || warnaLahan(obj.type),
+            weight: 1.5,
+            fillOpacity: 0.35
+          }).addTo(lahanLayer);
+          poly.bindPopup(
+            "<strong>" + obj.name + "</strong><br/>" +
+            "Jenis lahan: " + obj.type
+          );
+          obj._polygon = poly;
+        });
+      }
+
+      function renderLahanList() {
+        lahanList.innerHTML = "";
+        lahanData.forEach((obj) => {
+          const li = document.createElement("li");
+
+          const spanInfo = document.createElement("span");
+          spanInfo.className = "info";
+          spanInfo.textContent = obj.name + " (" + obj.type + ")";
+          spanInfo.onclick = () => {
+            if (obj._polygon) {
+              map.fitBounds(obj._polygon.getBounds());
+              obj._polygon.openPopup();
+            }
+          };
+
+          const divButtons = document.createElement("div");
+          divButtons.className = "btn-group";
+
+          const btnEdit = document.createElement("button");
+          btnEdit.textContent = "Edit";
+          btnEdit.className = "small secondary";
+          btnEdit.type = "button";
+          btnEdit.onclick = (e) => {
+            e.stopPropagation();
+            lahanEditingId = obj.id;
+            lahanNameInput.value = obj.name;
+            lahanTypeSelect.value = obj.type;
+            lahanColorSelect.value = obj.color || "auto";
+            lahanModeLabel.innerHTML =
+              "Mode: <strong>Edit lahan</strong>. Ubah nama/jenis/warna, lalu klik <strong>Mulai Gambar Lahan</strong> dan gambar ulang polygon, kemudian <strong>Selesai Gambar Lahan</strong>.";
+          };
+
+          const btnHapus = document.createElement("button");
+          btnHapus.textContent = "Hapus";
+          btnHapus.className = "small";
+          btnHapus.type = "button";
+          btnHapus.style.background = "#b91c1c";
+          btnHapus.onclick = async (e) => {
+            e.stopPropagation();
+            if (!confirm("Hapus lahan: " + obj.name + " ?")) return;
+            try {
+              await deleteLahan(obj.id);
+              const idx = lahanData.findIndex(l => l.id === obj.id);
+              if (idx !== -1) lahanData.splice(idx, 1);
+              if (lahanEditingId === obj.id) resetLahanForm(true);
+              renderSemua();
+            } catch (error) {
+              console.error('Error:', error);
+            }
+          };
+
+          divButtons.appendChild(btnEdit);
+          divButtons.appendChild(btnHapus);
+
+          li.appendChild(spanInfo);
+          li.appendChild(divButtons);
+          lahanList.appendChild(li);
+        });
+      }
+
+      function resetLahanForm(clearFields) {
+        if (clearFields) {
+          lahanNameInput.value = "";
+          lahanTypeSelect.value = "Permukiman";
+          lahanColorSelect.value = "auto";
+        }
+        lahanDrawing = false;
+        lahanEditingId = null;
+        lahanTempCoords = [];
+        if (lahanTempPolygon) {
+          map.removeLayer(lahanTempPolygon);
+          lahanTempPolygon = null;
+        }
+        lahanModeLabel.innerHTML =
+          "Mode: <strong>Tambah lahan baru</strong>. Isi nama & jenis, pilih warna (opsional), " +
+          "klik <strong>Mulai Gambar Lahan</strong>, lalu klik beberapa titik di peta (minimal 3 titik).";
+      }
+
+      // ==========================
+      // 10. STATISTIK
+      // ==========================
+      function renderStats() {
+        statsBox.innerHTML = "";
+
+        // Fasilitas
+        const fasCounts = {};
+        fasilitasData.forEach(loc => {
+          fasCounts[loc.category] = (fasCounts[loc.category] || 0) + 1;
+        });
+
+        const totalF = document.createElement("p");
+        totalF.textContent = "Total fasilitas terpetakan: " + fasilitasData.length;
+        statsBox.appendChild(totalF);
+        Object.keys(fasCounts).forEach(cat => {
+          const p = document.createElement("p");
+          p.textContent = cat + ": " + fasCounts[cat] + " titik";
+          statsBox.appendChild(p);
+        });
+
+        // Infrastruktur
+        const infraTotal = document.createElement("p");
+        infraTotal.style.marginTop = "6px";
+        infraTotal.textContent = "Total infrastruktur terpetakan: " + infraData.length;
+        statsBox.appendChild(infraTotal);
+
+        const infraCounts = {};
+        infraData.forEach(obj => {
+          infraCounts[obj.type] = (infraCounts[obj.type] || 0) + 1;
+        });
+        Object.keys(infraCounts).forEach(type => {
+          const p = document.createElement("p");
+          p.textContent = type + ": " + infraCounts[type] + " segmen";
+          statsBox.appendChild(p);
+        });
+
+        // Lahan
+        const lahanTotal = document.createElement("p");
+        lahanTotal.style.marginTop = "6px";
+        lahanTotal.textContent = "Total lahan terpetakan: " + lahanData.length;
+        statsBox.appendChild(lahanTotal);
+
+        const lahanCounts = {};
+        lahanData.forEach(obj => {
+          lahanCounts[obj.type] = (lahanCounts[obj.type] || 0) + 1;
+        });
+        Object.keys(lahanCounts).forEach(type => {
+          const p = document.createElement("p");
+          p.textContent = type + ": " + lahanCounts[type] + " polygon";
+          statsBox.appendChild(p);
+        });
+      }
+
+      function renderSemua() {
+        renderFasilitasMarkers();
+        renderFasilitasList();
+        renderInfraLayer();
+        renderInfraList();
+        renderLahanLayer();
+        renderLahanList();
+        renderStats();
+      }
+
+      // ==========================
+      // 11. EVENT PETA (klik)
+      // ==========================
+      map.on("click", function (e) {
+        // untuk fasilitas: isi lat/lng
+        latFas.value = e.latlng.lat.toFixed(6);
+        lngFas.value = e.latlng.lng.toFixed(6);
+
+        // untuk infrastruktur: jika sedang menggambar, tambahkan titik
+        if (infraDrawing) {
+          infraTempCoords.push([e.latlng.lat, e.latlng.lng]);
+          const previewColor =
+            infraColorSelect.value === "auto"
+              ? warnaInfra(infraTypeSelect.value)
+              : infraColorSelect.value;
+
+          if (infraTempLine) {
+            infraTempLine.setLatLngs(infraTempCoords);
+            infraTempLine.setStyle({ color: previewColor });
+          } else {
+            infraTempLine = L.polyline(infraTempCoords, {
+              color: previewColor,
+              dashArray: "4,4"
+            }).addTo(map);
+          }
+        }
+
+        // untuk lahan: jika sedang menggambar polygon
+        if (lahanDrawing) {
+          lahanTempCoords.push([e.latlng.lat, e.latlng.lng]);
+
+          const previewColor =
+            lahanColorSelect.value === "auto"
+              ? warnaLahan(lahanTypeSelect.value)
+              : lahanColorSelect.value;
+
+          if (lahanTempPolygon) {
+            lahanTempPolygon.setLatLngs(lahanTempCoords);
+            lahanTempPolygon.setStyle({
+              color: previewColor,
+              fillOpacity: 0.35
+            });
+          } else {
+            lahanTempPolygon = L.polygon(lahanTempCoords, {
+              color: previewColor,
+              weight: 1.5,
+              fillOpacity: 0.35
+            }).addTo(map);
+          }
+        }
+      });
+
+      // ==========================
+      // 12. EVENT CRUD FASILITAS
+      // ==========================
+      btnSimpanFas.addEventListener("click", async function () {
+        const nama = namaFas.value.trim();
+        const kategori = kategoriFas.value;
+        const lat = parseFloat(latFas.value);
+        const lng = parseFloat(lngFas.value);
+
+        if (!nama || isNaN(lat) || isNaN(lng)) {
+          alert("Nama dan koordinat harus diisi.");
+          return;
+        }
+
+        btnSimpanFas.disabled = true;
+        btnSimpanFas.textContent = "Menyimpan...";
+
+        try {
+          const data = {
+            name: nama,
+            category: kategori,
+            coords: [lat, lng],
+            description: "Data ditambahkan melalui form manajemen."
+          };
+
+          if (editingFasId === null) {
+            const newId = await saveFasilitas(data);
+            fasilitasData.push({
+              id: newId,
+              ...data
+            });
+          } else {
+            await updateFasilitas(editingFasId, data);
+            const loc = fasilitasData.find(f => f.id === editingFasId);
+            if (loc) {
+              loc.name = nama;
+              loc.category = kategori;
+              loc.coords = [lat, lng];
+            }
+          }
+
+          renderSemua();
+          resetFormFasilitas();
+        } catch (error) {
+          console.error('Error:', error);
+        } finally {
+          btnSimpanFas.disabled = false;
+          btnSimpanFas.textContent = editingFasId === null ? "Tambah Fasilitas" : "Simpan Perubahan";
+        }
+      });
+
+      btnBatalEdit.addEventListener("click", function () {
+        resetFormFasilitas();
+      });
+
+      btnExport.addEventListener("click", function () {
+        const reportFas = fasilitasData.map(loc => ({
+          id: loc.id,
+          nama: loc.name,
+          kategori: loc.category,
+          lat: loc.coords[0],
+          lng: loc.coords[1]
+        }));
+
+        const reportInfra = infraData.map(obj => ({
+          id: obj.id,
+          nama: obj.name,
+          jenis: obj.type,
+          warna: obj.color || "auto",
+          koordinat: obj.coords
+        }));
+
+        const reportLahan = lahanData.map(obj => ({
+          id: obj.id,
+          nama: obj.name,
+          jenis: obj.type,
+          warna: obj.color || "auto",
+          koordinat: obj.coords
+        }));
+
+        console.log("DATA EXPORT FASILITAS:", reportFas);
+        console.log("DATA EXPORT INFRASTRUKTUR:", reportInfra);
+        console.log("DATA EXPORT LAHAN:", reportLahan);
+        alert("Export laporan disimulasikan di console (F12 → Console).");
+      });
+
+      // ==========================
+      // 13. EVENT INFRASTRUKTUR (CRUD GARIS)
+      // ==========================
+      btnInfraStart.addEventListener("click", function () {
+        const name = infraNameInput.value.trim();
+        if (!name) {
+          alert("Isi nama infrastruktur terlebih dahulu.");
+          return;
+        }
+
+        // matikan mode gambar lahan jika sedang aktif
+        lahanDrawing = false;
+        if (lahanTempPolygon) {
+          map.removeLayer(lahanTempPolygon);
+          lahanTempPolygon = null;
+          lahanTempCoords = [];
+        }
+
+        infraDrawing = true;
+        infraTempCoords = [];
+        if (infraTempLine) {
+          map.removeLayer(infraTempLine);
+          infraTempLine = null;
+        }
+        infraModeLabel.innerHTML =
+          "Mode: <strong>Menggambar infrastruktur</strong>. Klik beberapa titik di peta, lalu tekan 'Selesai Gambar'.";
+      });
+
+      btnInfraFinish.addEventListener("click", async function () {
+        if (!infraDrawing) return;
+        infraDrawing = false;
+
+        if (infraTempCoords.length < 2) {
+          alert("Minimal 2 titik untuk membuat garis.");
+          if (infraTempLine) {
+            map.removeLayer(infraTempLine);
+            infraTempLine = null;
+          }
+          resetInfraForm(false);
+          return;
+        }
+
+        const name = infraNameInput.value.trim();
+        const type = infraTypeSelect.value;
+        const selectedColor = infraColorSelect.value;
+        if (!name) {
+          alert("Nama infrastruktur harus diisi.");
+          return;
+        }
+
+        btnInfraFinish.disabled = true;
+        btnInfraFinish.textContent = "Menyimpan...";
+
+        try {
+          const data = {
+            name,
+            type,
+            coords: infraTempCoords.slice(),
+            color: selectedColor === "auto" ? null : selectedColor
+          };
+
+          if (infraEditingId === null) {
+            const newId = await saveInfrastruktur(data);
+            infraData.push({
+              id: newId,
+              ...data
+            });
+          } else {
+            await updateInfrastruktur(infraEditingId, data);
+            const obj = infraData.find(i => i.id === infraEditingId);
+            if (obj) {
+              obj.name = name;
+              obj.type = type;
+              obj.coords = infraTempCoords.slice();
+              obj.color = selectedColor === "auto" ? null : selectedColor;
+            }
+          }
+
+          if (infraTempLine) {
+            map.removeLayer(infraTempLine);
+            infraTempLine = null;
+          }
+
+          resetInfraForm(false);
+          renderSemua();
+        } catch (error) {
+          console.error('Error:', error);
+        } finally {
+          btnInfraFinish.disabled = false;
+          btnInfraFinish.textContent = "Selesai Gambar";
+        }
+      });
+
+      btnInfraCancel.addEventListener("click", function () {
+        resetInfraForm(true);
+      });
+
+      // ==========================
+      // 14. EVENT LAHAN (CRUD POLYGON)
+      // ==========================
+      btnLahanStart.addEventListener("click", function () {
+        const name = lahanNameInput.value.trim();
+        if (!name) {
+          alert("Isi nama lahan terlebih dahulu.");
+          return;
+        }
+
+        // matikan mode gambar infrastruktur jika sedang aktif
+        infraDrawing = false;
+        if (infraTempLine) {
+          map.removeLayer(infraTempLine);
+          infraTempLine = null;
+          infraTempCoords = [];
+        }
+
+        lahanDrawing = true;
+        lahanTempCoords = [];
+        if (lahanTempPolygon) {
+          map.removeLayer(lahanTempPolygon);
+          lahanTempPolygon = null;
+        }
+        lahanModeLabel.innerHTML =
+          "Mode: <strong>Menggambar lahan</strong>. Klik minimal 3 titik di peta, lalu tekan 'Selesai Gambar Lahan'.";
+      });
+
+      btnLahanFinish.addEventListener("click", async function () {
+        if (!lahanDrawing) return;
+        lahanDrawing = false;
+
+        if (lahanTempCoords.length < 3) {
+          alert("Minimal 3 titik untuk membuat polygon.");
+          if (lahanTempPolygon) {
+            map.removeLayer(lahanTempPolygon);
+            lahanTempPolygon = null;
+          }
+          resetLahanForm(false);
+          return;
+        }
+
+        const name = lahanNameInput.value.trim();
+        const type = lahanTypeSelect.value;
+        const selectedColor = lahanColorSelect.value;
+        if (!name) {
+          alert("Nama lahan harus diisi.");
+          return;
+        }
+
+        btnLahanFinish.disabled = true;
+        btnLahanFinish.textContent = "Menyimpan...";
+
+        try {
+          const data = {
+            name,
+            type,
+            coords: lahanTempCoords.slice(),
+            color: selectedColor === "auto" ? null : selectedColor
+          };
+
+          if (lahanEditingId === null) {
+            const newId = await saveLahan(data);
+            lahanData.push({
+              id: newId,
+              ...data
+            });
+          } else {
+            await updateLahan(lahanEditingId, data);
+            const obj = lahanData.find(l => l.id === lahanEditingId);
+            if (obj) {
+              obj.name = name;
+              obj.type = type;
+              obj.coords = lahanTempCoords.slice();
+              obj.color = selectedColor === "auto" ? null : selectedColor;
+            }
+          }
+
+          if (lahanTempPolygon) {
+            map.removeLayer(lahanTempPolygon);
+            lahanTempPolygon = null;
+          }
+
+          resetLahanForm(false);
+          renderSemua();
+        } catch (error) {
+          console.error('Error:', error);
+        } finally {
+          btnLahanFinish.disabled = false;
+          btnLahanFinish.textContent = "Selesai Gambar Lahan";
+        }
+      });
+
+      btnLahanCancel.addEventListener("click", function () {
+        resetLahanForm(true);
+      });
+
+      // ==========================
+      // 15. PENCARIAN FASILITAS
+      // ==========================
+      searchForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const q = searchInput.value.trim().toLowerCase();
+        if (!q) return;
+
+        const found = fasilitasData.find(loc =>
+          loc.name.toLowerCase().includes(q) ||
+          loc.category.toLowerCase().includes(q)
+        );
+
+        if (found) {
+          map.setView(found.coords, 17);
+          if (found._marker) found._marker.openPopup();
+          searchResult.textContent = "Ditemukan: " + found.name;
+          searchResult.style.color = "#166534";
+        } else {
+          searchResult.textContent = "Tidak ada fasilitas yang cocok.";
+          searchResult.style.color = "#b91c1c";
+        }
+      });
+
+      // ==========================
+      // 16. LOAD DATA DARI DATABASE
+      // ==========================
+      async function loadAllData() {
+        try {
+          // Load fasilitas
+          const fasData = await loadFasilitas();
+          fasilitasData.length = 0;
+          fasilitasData.push(...fasData);
+
+          // Load infrastruktur
+          const infraDataLoaded = await loadInfrastruktur();
+          infraData.length = 0;
+          infraData.push(...infraDataLoaded);
+
+          // Load lahan
+          const lahanDataLoaded = await loadLahan();
+          lahanData.length = 0;
+          lahanData.push(...lahanDataLoaded);
+
+          // Render semua
+          renderSemua();
+        } catch (error) {
+          console.error('Gagal memuat data:', error);
+          alert('Gagal memuat data dari database. Pastikan database sudah dibuat dan konfigurasi benar.');
+        }
+      }
+
+      // ==========================
+      // 17. RENDER AWAL
+      // ==========================
+      loadAllData();
+      resetFormFasilitas();
+      resetInfraForm(true);
+      resetLahanForm(true);
+    }
+  </script>
+</body>
+</html>
